@@ -1,0 +1,26 @@
+{
+  "name": "webus-json",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Webus baseline for JSONKeeper: RuleKeeper's Webus ported from Mongoose to the official MongoDB driver, with the paper's bugs behind flags",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env bin/www",
+    "seed": "node --env-file-if-exists=.env seed.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "check:syntax": "node scripts/check-syntax.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.22.3",
+    "mongodb": "^7.9.0",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "esprima": "^4.0.1",
+    "mongodb-memory-server": "^11.3.0"
+  }
+}

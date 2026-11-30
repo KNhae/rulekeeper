@@ -1,0 +1,54 @@
+# Webus baseline (MongoDB driver, no Mongoose)
+
+Step 1 of JSONKeeper: RuleKeeper's Webus (`../webus`), ported from Mongoose to the official `mongodb` driver, with no protection added. Routes, field names and the `routes/` + `controllers/` layout match the original. The paper's bugs are off by default and switched on with `WEBUS_BUGS`.
+
+Requires Node 22.12 or later.
+
+## Run
+
+```sh
+npm install
+cp .env.example .env     # point DATABASE at your MongoDB
+npm run seed             # drops and reseeds tickets, schedules, newsletter, consents
+npm start                # http://localhost:3000
+WEBUS_BUGS=promo,inject npm start
+```
+
+## Test
+
+- `npm test` runs Maria's flow against `mongodb-memory-server`: view schedules, buy a ticket, fix the name on it, check purchase history, subscribe. It runs once with no flags, then once per flag, calling `reset()` before each run. The first run downloads a `mongod` binary (about 140 MB) into `node_modules/.cache`.
+- `WEBUS_BUGS=promo,consent npm test` runs only that setup.
+- `npm run check:syntax` checks that the app parses with Esprima 4.0.1, the static analyzer's parser. So: no `?.`, `??`, object spread or rest destructuring.
+
+## Endpoints (clean app)
+
+| Endpoint | Input | Reads | Writes |
+| --- | --- | --- | --- |
+| `GET /tickets/schedules` | — | schedules.destination, date | — |
+| `POST /tickets/buy_ticket` | name, e_mail, credit_card, destination, schedule | — | tickets.* |
+| `GET /tickets/purchase_history?name=` | name | tickets.name, destination, date | — |
+| `POST /tickets/update` | id + any of name, destination, schedule | — | tickets.name, destination, date |
+| `POST /newsletter/subscribe` | e_mail | — | newsletter.e_mail |
+
+`POST /tickets/update` is not in the paper's Webus. It was added to host the Appendix B case. Request values must be strings, so `{"$ne": null}` or `?name[$ne]=x` gets a 400.
+
+## Bug flags
+
+`WEBUS_BUGS` takes any subset of these, comma-separated. An unknown name stops the app at startup.
+
+| Flag | Paper | What changes |
+| --- | --- | --- |
+| `promo` | Ex 1 | `subscribe` also reads the subscriber's tickets (e_mail, date) and returns `frequentTraveler` (10+ tickets) |
+| `travelers` | Ex 2 | `buy_ticket` pushes the buyer's name onto `schedules.travelers`; `GET /tickets/schedules` returns full rows |
+| `inject` | Ex 3 | `subscribe` passes `e_mail` into promo's query unchecked, so `{"$ne": null}` matches every ticket. Turns `promo` on |
+| `massassign` | App. B | `POST /tickets/update` does `$set` with every field in the body except `id` |
+| `consent` | Ex 4 | `subscribe` records consent only in a `consent` cookie (base64 JSON `{uuid, purpose}`, as RuleKeeper Manager uses); nothing server-side |
+
+## Notes
+
+- `db.js` is the only place that hands out collections, and controllers fetch them per request. JSONKeeper's proxy wraps them there. `seed.js` uses the raw database, so seeding stays out of the proxy.
+- The promo cutoff is ported literally as `new Date(2020)` (2020 ms after 1970, so every ticket matches). To switch to a real 2020 cutoff, change `PROMO_SINCE` in `controllers/newsletter.js`.
+- Seed data: Joao has 10 tickets from 2025. Ana has 10, two of them from 2019, so she is a frequent traveler only under the literal cutoff. Rui has one upcoming trip. Beatriz has 3 trips in 2025 and an upcoming one to Coimbra. Tiago has no tickets: he is a transient user known only by his cookie. Every ticket has an `e_mail`, and `credit_card` is stored as a string.
+- Consents: `consents` uses RuleKeeper Manager's shape `{ cookie, dataSubject, purposes }`, with `dataSubject` set to the owner's `e_mail`. Each user made a different choice: Joao `newsletter` + `marketing`, Ana nothing, Rui no record, Beatriz `newsletter` only, Tiago `newsletter` by cookie. The app doesn't read this collection yet; the compliance checks will (steps 4–5). Purpose names are provisional until the manifest is written.
+- `npm test` also runs one attack per bug after the normal flow. In the clean app these are rejected or have no effect; with the matching flag they get through. One example: `{"e_mail": {"$ne": null}}` on subscribe gets a 400 normally and matches every ticket under `inject`.
+
