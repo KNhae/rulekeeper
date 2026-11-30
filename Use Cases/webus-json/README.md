@@ -9,7 +9,7 @@ Requires Node 22.12 or later.
 ```sh
 npm install
 cp .env.example .env     # point DATABASE at your MongoDB
-npm run seed             # drops and reseeds tickets, schedules, newsletter
+npm run seed             # drops and reseeds tickets, schedules, newsletter, consents
 npm start                # http://localhost:3000
 WEBUS_BUGS=promo,inject npm start
 ```
@@ -48,4 +48,7 @@ WEBUS_BUGS=promo,inject npm start
 
 - `db.js` is the only place that hands out collections, and controllers fetch them per request. JSONKeeper's proxy wraps them there. `seed.js` uses the raw database, so seeding stays out of the proxy.
 - The promo cutoff is ported literally as `new Date(2020)` (2020 ms after 1970, so every ticket matches). To switch to a real 2020 cutoff, change `PROMO_SINCE` in `controllers/newsletter.js`.
-- Seed data: Joao has 10 tickets from 2025. Ana has 10, two of them from 2019, so she is a frequent traveler only under the literal cutoff. Rui has one upcoming trip. Every ticket has an `e_mail`, and `credit_card` is stored as a string.
+- Seed data: Joao has 10 tickets from 2025. Ana has 10, two of them from 2019, so she is a frequent traveler only under the literal cutoff. Rui has one upcoming trip. Beatriz has 3 trips in 2025 and an upcoming one to Coimbra. Tiago has no tickets: he is a transient user known only by his cookie. Every ticket has an `e_mail`, and `credit_card` is stored as a string.
+- Consents: `consents` uses RuleKeeper Manager's shape `{ cookie, dataSubject, purposes }`, with `dataSubject` set to the owner's `e_mail`. Each user made a different choice: Joao `newsletter` + `marketing`, Ana nothing, Rui no record, Beatriz `newsletter` only, Tiago `newsletter` by cookie. The app doesn't read this collection yet; the compliance checks will (steps 4–5). Purpose names are provisional until the manifest is written.
+- `npm test` also runs one attack per bug after the normal flow. In the clean app these are rejected or have no effect; with the matching flag they get through. One example: `{"e_mail": {"$ne": null}}` on subscribe gets a 400 normally and matches every ticket under `inject`.
+
