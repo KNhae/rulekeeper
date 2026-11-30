@@ -1,5 +1,6 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
+const jsonkeeper = require('jsonkeeper');
 const { parseBugs } = require('./utils/bugs');
 
 // Load routes
@@ -20,6 +21,8 @@ function createApp(options) {
   app.use(cookieParser());
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+  // After the body parsers: the context must start once the body has been read.
+  app.use(jsonkeeper.middleware());
 
   app.use('/', indexRouter);
   app.use('/tickets', ticketRouter);

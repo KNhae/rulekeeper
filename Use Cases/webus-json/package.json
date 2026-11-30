@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=.env bin/www",
     "seed": "node --env-file-if-exists=.env seed.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "hook-logs": "JSONKEEPER_SAVE_LOGS=eval/hook-logs node --test --test-name-pattern=\"Endpoint logs\" test/hook.test.js",
     "check:syntax": "node scripts/check-syntax.js"
   },
   "engines": {
@@ -16,6 +17,7 @@
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "express": "^4.22.3",
+    "jsonkeeper": "file:../../JSONKeeper",
     "mongodb": "^7.9.0",
     "uuid": "^14.0.3"
   },

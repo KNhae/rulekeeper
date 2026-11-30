@@ -1,6 +1,6 @@
 # Webus baseline (MongoDB driver, no Mongoose)
 
-Step 1 of JSONKeeper: RuleKeeper's Webus (`../webus`), ported from Mongoose to the official `mongodb` driver, with no protection added. Routes, field names and the `routes/` + `controllers/` layout match the original. The paper's bugs are off by default and switched on with `WEBUS_BUGS`.
+Step 1 of JSONKeeper: RuleKeeper's Webus (`../webus`), ported from Mongoose to the official `mongodb` driver. Since step 2, every collection goes through JSONKeeper's driver hook (`../../JSONKeeper`), which logs the fields each query touches but blocks nothing yet. Routes, field names and the `routes/` + `controllers/` layout match the original. The paper's bugs are off by default and switched on with `WEBUS_BUGS`.
 
 Requires Node 22.12 or later.
 
@@ -18,6 +18,9 @@ WEBUS_BUGS=promo,inject npm start
 
 - `npm test` runs Maria's flow against `mongodb-memory-server`: view schedules, buy a ticket, fix the name on it, check purchase history, subscribe. It runs once with no flags, then once per flag, calling `reset()` before each run. The first run downloads a `mongod` binary (about 140 MB) into `node_modules/.cache`.
 - `WEBUS_BUGS=promo,consent npm test` runs only that setup.
+- `test/hook.test.js` checks the hook's log for every request in every setup against the fields expected from reading the controllers. It also checks cursor iteration, `runInternal` and concurrent requests.
+- `npm run hook-logs` saves each setup's entries to `eval/hook-logs/<setup>.jsonl`. These are the hook's answers for evaluation question 3; the hand-labeled answers are the expectations in `test/hook.test.js`.
+- `JSONKEEPER_LOG=stdout npm start` prints every query the hook sees.
 - `npm run check:syntax` checks that the app parses with Esprima 4.0.1, the static analyzer's parser. So: no `?.`, `??`, object spread or rest destructuring.
 
 ## Endpoints (clean app)
@@ -46,7 +49,7 @@ WEBUS_BUGS=promo,inject npm start
 
 ## Notes
 
-- `db.js` is the only place that hands out collections, and controllers fetch them per request. JSONKeeper's proxy wraps them there. `seed.js` uses the raw database, so seeding stays out of the proxy.
+- `db.js` is the only place that hands out collections, and controllers fetch them per request. JSONKeeper's proxy wraps them there, and `app.js` mounts its context middleware after the body parsers. `seed.js` uses the raw database, so seeding stays out of the proxy.
 - The promo cutoff is ported literally as `new Date(2020)` (2020 ms after 1970, so every ticket matches). To switch to a real 2020 cutoff, change `PROMO_SINCE` in `controllers/newsletter.js`.
 - Seed data: Joao has 10 tickets from 2025. Ana has 10, two of them from 2019, so she is a frequent traveler only under the literal cutoff. Rui has one upcoming trip. Beatriz has 3 trips in 2025 and an upcoming one to Coimbra. Tiago has no tickets: he is a transient user known only by his cookie. Every ticket has an `e_mail`, and `credit_card` is stored as a string.
 - Consents: `consents` uses RuleKeeper Manager's shape `{ cookie, dataSubject, purposes }`, with `dataSubject` set to the owner's `e_mail`. Each user made a different choice: Joao `newsletter` + `marketing`, Ana nothing, Rui no record, Beatriz `newsletter` only, Tiago `newsletter` by cookie. The app doesn't read this collection yet; the compliance checks will (steps 4–5). Purpose names are provisional until the manifest is written.
