@@ -1,0 +1,14 @@
+{
+  "name": "jsonkeeper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RuleKeeper's GDPR checks for MongoDB driver apps: a Proxy around Collection that sees the fields each query touches",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "license": "ISC"
+}

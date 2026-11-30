@@ -1,0 +1,6 @@
+{"setup":"none","request":"view schedules","operation":"GET /tickets/schedules","collection":"schedules","method":"find","reads":["date","destination"],"writes":[],"filterFields":[]}
+{"setup":"none","request":"buy a ticket","operation":"POST /tickets/buy_ticket","collection":"tickets","method":"insertOne","reads":[],"writes":["credit_card","date","destination","e_mail","name"],"filterFields":[]}
+{"setup":"none","request":"fix the name on the ticket","operation":"POST /tickets/update","collection":"tickets","method":"updateOne","reads":[],"writes":["name"],"filterFields":["_id"]}
+{"setup":"none","request":"purchase history","operation":"GET /tickets/purchase_history","collection":"tickets","method":"find","reads":["date","destination","name"],"writes":[],"filterFields":["name"]}
+{"setup":"none","request":"subscribe (Maria, 1 ticket)","operation":"POST /newsletter/subscribe","collection":"newsletter","method":"insertOne","reads":[],"writes":["e_mail"],"filterFields":[]}
+{"setup":"none","request":"subscribe (Tiago, no tickets)","operation":"POST /newsletter/subscribe","collection":"newsletter","method":"insertOne","reads":[],"writes":["e_mail"],"filterFields":[]}
