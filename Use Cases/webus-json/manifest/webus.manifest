@@ -1,0 +1,75 @@
+# Webus privacy manifest (JSONKeeper step 3)
+#
+# Written for the clean app: it declares what Webus is meant to do with personal
+# data. The bug flags make the app do more than this, and step 5 blocks the extra.
+# Build the policy with:  cd Parser && npm run webus
+
+# --- Personal data ---------------------------------------------------------
+# A ticket's destination and date are personal data: together with the name they
+# say where someone travelled and when. The same fields in schedules are not.
+personal-data-item(name)
+personal-data-item(email)
+personal-data-item(credit_card)
+personal-data-item(trip_destination)
+personal-data-item(trip_date)
+# Names of the people on a trip, kept on the schedule as a passenger list.
+personal-data-item(traveler_names)
+
+# --- Where it lives ----------------------------------------------------------
+# Paths use dots and [] for arrays, as in JSONKeeper's logs. A field that is
+# missing from a document is fine: the mapping applies wherever it is present.
+# Fields that are not mapped (_id, schedules.destination, ...) are not personal.
+map-data(name, tickets, name)
+map-data(email, tickets, e_mail)
+map-data(credit_card, tickets, credit_card)
+map-data(trip_destination, tickets, destination)
+map-data(trip_date, tickets, date)
+map-data(email, newsletter, e_mail)
+map-data(traveler_names, schedules, travelers[])
+
+# Whose document is it? The owner's identifier, used to look up consent.
+data-ownership(tickets, e_mail)
+data-ownership(newsletter, e_mail)
+data-ownership(schedules, travelers[])
+
+# --- Purposes ----------------------------------------------------------------
+purpose(browsing)            # seeing which trips exist
+purpose(ticket_sales)        # selling a ticket and taking payment
+purpose(ticket_management)   # a customer viewing or correcting their own tickets
+purpose(newsletter)          # sending the newsletter
+purpose(marketing)           # promotions; no Webus operation does this legitimately
+purpose(passenger_list)      # the carrier's list of who is on each trip; no Webus operation uses it
+
+lawfulness-base(browsing, legitimate-interests)
+lawfulness-base(ticket_sales, contract)
+lawfulness-base(ticket_management, contract)
+lawfulness-base(newsletter, consent)
+lawfulness-base(marketing, consent)
+lawfulness-base(passenger_list, legal-obligation)
+
+# What each purpose collects. Browsing needs no personal data at all.
+collected-for-new(browsing, [])
+collected-for-new(ticket_sales, [name, email, credit_card, trip_destination, trip_date])
+collected-for-new(ticket_management, [name, trip_destination, trip_date])
+collected-for-new(newsletter, [email])
+collected-for-new(marketing, [email])
+collected-for-new(passenger_list, [traveler_names])
+
+# --- Operations --------------------------------------------------------------
+operation(see_schedules)
+operation(buy_ticket)
+operation(see_purchase_history)
+operation(update_ticket)
+operation(subscribe)
+
+map-operation(see_schedules, GET /tickets/schedules)
+map-operation(buy_ticket, POST /tickets/buy_ticket)
+map-operation(see_purchase_history, GET /tickets/purchase_history)
+map-operation(update_ticket, POST /tickets/update)
+map-operation(subscribe, POST /newsletter/subscribe)
+
+executed-for(see_schedules, browsing)
+executed-for(buy_ticket, ticket_sales)
+executed-for(see_purchase_history, ticket_management)
+executed-for(update_ticket, ticket_management)
+executed-for(subscribe, newsletter)

@@ -1,4 +1,4 @@
-import { Program } from "./Program";
+import { Program, RuleKind } from "./Program";
 import {
     parseConsent,
     parseDataCollection, parseDataCollectionNew,
@@ -15,180 +15,119 @@ import {
     parsePrincipal,
     parsePurpose,
     parseRbacRole,
-    parseRoleOperations
+    parseRoleOperations,
+    RULE_SYNTAX
 } from "./Rules";
+import { validate } from "./Verifier";
+import { suggest } from "../utils/suggest";
+
+type RuleParser = (tokens: Array<String>) => { value: any, remainingTokens: Array<String> };
+
+/**
+ * Each rule keyword, the function that parses it and the Program list it goes into.
+ */
+const RULES: { [keyword: string]: { parse: RuleParser, kind: RuleKind } } = {
+    "data-item": { parse: parseDataItems, kind: "dataItems" },
+    "personal-data-item": { parse: parsePersonalDataItems, kind: "personalDataItems" },
+    "purpose": { parse: parsePurpose, kind: "purposes" },
+    "collected-for": { parse: parseDataCollection, kind: "dataCollection" },
+    "collected-for-new": { parse: parseDataCollectionNew, kind: "dataCollectionNew" },
+    "max-personal-data": { parse: parseDataMinimization, kind: "dataMinimization" },
+    "map-data": { parse: parseDataLocation, kind: "dataLocation" },
+    "operation": { parse: parseOperation, kind: "operations" },
+    "executed-for": { parse: parseOperationPurpose, kind: "operationPurpose" },
+    "rbac-role": { parse: parseRbacRole, kind: "roles" },
+    "principal": { parse: parsePrincipal, kind: "principals" },
+    "role-operations": { parse: parseRoleOperations, kind: "roleOperations" },
+    "map-operation": { parse: parseOperationEndpoint, kind: "operationEndpoints" },
+    "entity": { parse: parseEntity, kind: "entities" },
+    "gdpr-roles": { parse: parseEntityRole, kind: "entityRoles" },
+    "principal-represents": { parse: parseEntityRepresentation, kind: "entityRepresentation" },
+    "lawfulness-base": { parse: parseLawfulnessBase, kind: "lawfulnessBases" },
+    "purpose-consent": { parse: parseConsent, kind: "consents" },
+    "data-ownership": { parse: parseDataOwnership, kind: "personalDataTables" },
+};
+
+export type Token = { text: string, line: number };
+
+// Punctuation, or a run of word characters, spaces, - . / : and [] right after a
+// word character. So "POST /tickets/:id" and "items[].card" are single tokens, while
+// the [ and ] of a list such as [credit_card, e_mail] or [] stay separate.
+const TOKEN = /,|\)|\(|\[|\]|(?:\w\s*|-|\.|\/|:|(?<=\w)\[\])+/g;
+const ALLOWED = /^[\w\s,()[\]\-./:]*$/;
+
+/**
+ * Divides the input into tokens with their line numbers. # starts a comment.
+ * Characters the language does not use are reported instead of being dropped.
+ */
+export function tokenize(str: string, program?: Program): Token[] {
+    const tokens: Token[] = [];
+    str.split(/\r?\n/).forEach((rawLine, index) => {
+        const line = index + 1;
+        const code = rawLine.replace(/#.*$/, "");
+        if (!ALLOWED.test(code)) {
+            const bad = code.split("").find((ch) => !ALLOWED.test(ch));
+            if (program) program.error(`unexpected character '${bad}'`, line);
+        }
+        const matches = code.match(TOKEN) || [];
+        matches.forEach((match) => {
+            const text = match.trim();
+            if (text) tokens.push({ text, line });
+        });
+    });
+    return tokens;
+}
+
+/**
+ * Parses a manifest into a Program, then checks that its rules fit together.
+ * Problems are collected in program.errors and program.warnings instead of thrown,
+ * so one run reports every mistake.
+ */
+export function parseManifest(str: string): Program {
+    const program = new Program();
+    const tokens = tokenize(str, program);
+    const texts: String[] = tokens.map((t) => t.text);
+
+    // Skips to the next token that starts a rule, after a broken one.
+    const nextRule = (from: number): number => {
+        let pos = from;
+        while (pos < texts.length && !(RULES[String(texts[pos])] && texts[pos + 1] == "(")) pos++;
+        return pos;
+    };
+
+    let pos = 0;
+    while (pos < tokens.length) {
+        const keyword = String(texts[pos]);
+        const line = tokens[pos].line;
+        const rule = RULES[keyword];
+
+        if (!rule) {
+            const hint = suggest(keyword, Object.keys(RULES));
+            program.error(`unknown rule '${keyword}'` + (hint ? `. Did you mean '${hint}'?` : ""), line);
+            pos = nextRule(pos + 1);
+            continue;
+        }
+        try {
+            const result = rule.parse(texts.slice(pos));
+            program.add(rule.kind, result.value, line);
+            pos = texts.length - result.remainingTokens.length;
+        } catch (err: any) {
+            if (!err || err.name !== "AssertionError") throw err;
+            program.error(`malformed ${keyword} rule. Expected: ${RULE_SYNTAX[keyword]}`, line);
+            pos = nextRule(pos + 1);
+        }
+    }
+
+    validate(program);
+    return program;
+}
 
 /**
  * Parses the input into a Program, filling the corresponding dsl rules
  * @param str input
  */
-function parseProgram(str: String): Program {
-    const tokens: String[] = tokenize(str);
-    const program = new Program();
-    parse(program, tokens);
-    return program;
+function parseProgram(str: string): Program {
+    return parseManifest(str);
 }
 
-/**
- * Divides the input string into relevant tokens: strings () ,
- * @param str input
- */
-function tokenize(str: String): Array<String> {
-    const matches = str.match(/,|\)|\(|\[|\]|(?:\w\s*|-|\.|\/|:)+/g);
-    return matches == null ? [] : matches;
-}
-
-/**
- * Parses each rule individually
- * @param program
- * @param tokens
- */
-function parse(program: Program, tokens: Array<String>) : void {
-    // If there are no tokens left, program has ended
-    if (tokens.length == 0) return;
-
-    //The first token represents which type of dsl rule we want to parse
-    const firstToken = tokens[0];
-    // The remaining tokens for the next parse
-    let remainingTokens = [];
-
-    switch(firstToken) {
-        case "data-item":
-            const dataItem = parseDataItems(tokens);
-            const dataItemRule = dataItem.value; //get the value
-            remainingTokens = dataItem.remainingTokens; //get the remaining tokens
-            program.dataItems.push(dataItemRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "personal-data-item":
-            const personalDataItem = parsePersonalDataItems(tokens);
-            const personalDataItemRule = personalDataItem.value; //get the value
-            remainingTokens = personalDataItem.remainingTokens; //get the remaining tokens
-            program.personalDataItems.push(personalDataItemRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "purpose":
-            const purpose = parsePurpose(tokens);
-            const purposeRule = purpose.value; //get the value
-            remainingTokens = purpose.remainingTokens; //get the remaining tokens
-            program.purposes.push(purposeRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "collected-for":
-            const dataCollection = parseDataCollection(tokens);
-            const dataCollectionRule = dataCollection.value; //get the value
-            remainingTokens = dataCollection.remainingTokens; //get the remaining tokens
-            program.dataCollection.push(dataCollectionRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "collected-for-new":
-            const dataCollectionNew = parseDataCollectionNew(tokens);
-            const dataCollectionNewRule = dataCollectionNew.value; //get the value
-            remainingTokens = dataCollectionNew.remainingTokens; //get the remaining tokens
-            program.dataCollectionNew.push(dataCollectionNewRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "max-personal-data":
-            const maximumData = parseDataMinimization(tokens);
-            const maximumDataRule = maximumData.value; //get the value
-            remainingTokens = maximumData.remainingTokens; //get the remaining tokens
-            program.dataMinimization.push(maximumDataRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "map-data":
-            const dataLocation = parseDataLocation(tokens);
-            const dataLocationRule = dataLocation.value; //get the value
-            remainingTokens = dataLocation.remainingTokens; //get the remaining tokens
-            program.dataLocation.push(dataLocationRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "operation":
-            const operation = parseOperation(tokens);
-            const operationRule = operation.value; //get the value
-            remainingTokens = operation.remainingTokens; //get the remaining tokens
-            program.operations.push(operationRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "executed-for":
-            const operationPurpose = parseOperationPurpose(tokens);
-            const operationPurposeRule = operationPurpose.value; //get the value
-            remainingTokens = operationPurpose.remainingTokens; //get the remaining tokens
-            program.operationPurpose.push(operationPurposeRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "rbac-role":
-            const rbacRole = parseRbacRole(tokens);
-            const rbacRoleRule = rbacRole.value; //get the value
-            remainingTokens = rbacRole.remainingTokens; //get the remaining tokens
-            program.roles.push(rbacRoleRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "principal":
-            const principal = parsePrincipal(tokens);
-            const principalRule = principal.value; //get the value
-            remainingTokens = principal.remainingTokens; //get the remaining tokens
-            program.principals.push(principalRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "role-operations":
-            const roleOperation = parseRoleOperations(tokens);
-            const roleOperationRule = roleOperation.value; //get the value
-            remainingTokens = roleOperation.remainingTokens; //get the remaining tokens
-            program.roleOperations.push(roleOperationRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "map-operation":
-            const operationEndpoint = parseOperationEndpoint(tokens);
-            const operationEndpointRule = operationEndpoint.value; //get the value
-            remainingTokens = operationEndpoint.remainingTokens; //get the remaining tokens
-            program.operationEndpoints.push(operationEndpointRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "entity":
-            const entity = parseEntity(tokens);
-            const entityRule = entity.value; //get the value
-            remainingTokens = entity.remainingTokens; //get the remaining tokens
-            program.entities.push(entityRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "gdpr-roles":
-            const entityRole = parseEntityRole(tokens);
-            const entityRoleRule = entityRole.value; //get the value
-            remainingTokens = entityRole.remainingTokens; //get the remaining tokens
-            program.entityRoles.push(entityRoleRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "principal-represents":
-            const entityRepresentation = parseEntityRepresentation(tokens);
-            const entityRepresentationRule = entityRepresentation.value; //get the value
-            remainingTokens = entityRepresentation.remainingTokens; //get the remaining tokens
-            program.entityRepresentation.push(entityRepresentationRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "lawfulness-base":
-            const lawfulnessBase = parseLawfulnessBase(tokens);
-            const lawfulnessBaseRule = lawfulnessBase.value; //get the value
-            remainingTokens = lawfulnessBase.remainingTokens; //get the remaining tokens
-            program.lawfulnessBases.push(lawfulnessBaseRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "purpose-consent":
-            const consent = parseConsent(tokens);
-            const consentRule = consent.value; //get the value
-            remainingTokens = consent.remainingTokens; //get the remaining tokens
-            program.consents.push(consentRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        case "data-ownership":
-            const personalDataTable = parseDataOwnership(tokens);
-            const personalDataTableRule = personalDataTable.value; //get the value
-            remainingTokens = personalDataTable.remainingTokens; //get the remaining tokens
-            program.personalDataTables.push(personalDataTableRule); //add rule to program
-            parse(program, remainingTokens); //continue to parse
-            break;
-        default:
-            console.log("Error parsing rule " + firstToken);
-    }
-}
-
-export = parseProgram;
+export default parseProgram;

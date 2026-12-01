@@ -21,6 +21,7 @@ WEBUS_BUGS=promo,inject npm start
 - `test/hook.test.js` checks the hook's log for every request in every setup against the fields expected from reading the controllers. It also checks cursor iteration, `runInternal` and concurrent requests.
 - `npm run hook-logs` saves each setup's entries to `eval/hook-logs/<setup>.jsonl`. These are the hook's answers for evaluation question 3; the hand-labeled answers are the expectations in `test/hook.test.js`.
 - `JSONKEEPER_LOG=stdout npm start` prints every query the hook sees.
+- `test/policy.test.js` replays the saved hook logs against `manifest/webus.policy.json`: nothing in the clean app breaks the manifest's purposes, and every bug except `consent` does. `consent` changes no fields; step 5's consent check covers it.
 - `npm run check:syntax` checks that the app parses with Esprima 4.0.1, the static analyzer's parser. So: no `?.`, `??`, object spread or rest destructuring.
 
 ## Endpoints (clean app)
@@ -34,6 +35,10 @@ WEBUS_BUGS=promo,inject npm start
 | `POST /newsletter/subscribe` | e_mail | — | newsletter.e_mail |
 
 `POST /tickets/update` is not in the paper's Webus. It was added to host the Appendix B case. Request values must be strings, so `{"$ne": null}` or `?name[$ne]=x` gets a 400.
+
+## Manifest
+
+`manifest/webus.manifest` declares Webus's personal data, where it lives, its purposes and lawful bases, and the purpose of each endpoint. `manifest/webus.policy.json` is built from it by the Parser (`cd ../../Parser && npm run webus`); rebuild it after any edit, or the Parser's tests fail. `GET /` serves a static page and touches no data, so it is not declared.
 
 ## Bug flags
 

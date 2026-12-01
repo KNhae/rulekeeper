@@ -3,18 +3,20 @@
   "version": "0.0.1",
   "scripts": {
     "start": "ts-node index.ts",
-    "test": "mocha -r ts-node/register test/*.js"
+    "test": "mocha -r ts-node/register \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "webus": "ts-node index.ts -i \"../Use Cases/webus-json/manifest/webus.manifest\""
   },
   "dependencies": {
-    "@types/mocha": "^9.0.0",
     "assert": "^2.0.0",
     "commander": "^8.3.0",
     "debug": "~2.6.9",
     "ts-node": "^10.4.0"
   },
   "devDependencies": {
+    "@types/mocha": "^10.0.10",
     "@types/node": "^14.14.41",
-    "mocha": "^9.2.2",
+    "mocha": "^11.8.0",
     "typescript": "^4.2.4"
   }
 }

@@ -17,7 +17,15 @@ import {
     RbacRoleRule,
     RoleOperationsRule
 } from './Rules';
-import { getDataProcessedByOperation, getDataProcessing, getPersonalDataOperations } from './Verifier';
+import { buildPolicy, getDataProcessedByOperation, getDataProcessing, getPersonalDataOperations } from './Verifier';
+
+export type RuleKind =
+    "dataItems" | "personalDataItems" | "purposes" | "dataCollection" | "dataCollectionNew" |
+    "dataMinimization" | "dataLocation" | "operations" | "operationPurpose" | "roles" | "principals" |
+    "roleOperations" | "operationEndpoints" | "entities" | "entityRoles" | "entityRepresentation" |
+    "lawfulnessBases" | "consents" | "personalDataTables";
+
+export type Problem = { line?: number, message: string };
 
 export class Program {
     dataItems: DataItemRule[] = [];
@@ -40,6 +48,38 @@ export class Program {
     consents: ConsentRule[] = [];
     personalDataTables: DataOwnershipRule[] = [];
 
+    // Line of each rule, by kind and index, for error messages.
+    lines: { [kind: string]: number[] } = {};
+    errors: Problem[] = [];
+    warnings: Problem[] = [];
+
+    add(kind: RuleKind, value: any, line: number): void {
+        (this[kind] as any[]).push(value);
+        (this.lines[kind] = this.lines[kind] || []).push(line);
+    }
+
+    lineOf(kind: RuleKind, index: number): number | undefined {
+        return this.lines[kind] ? this.lines[kind][index] : undefined;
+    }
+
+    error(message: string, line?: number): void {
+        this.errors.push({ line, message });
+    }
+
+    warning(message: string, line?: number): void {
+        this.warnings.push({ line, message });
+    }
+
+    get ok(): boolean {
+        return this.errors.length === 0;
+    }
+
+    /**
+     * The lookup tables JSONKeeper's runtime checks use (see Verifier.buildPolicy).
+     */
+    generatePolicyJson(): string {
+        return JSON.stringify(buildPolicy(this), null, 2);
+    }
 
     generateRuntimeJson(): string {
         return JSON.stringify({
