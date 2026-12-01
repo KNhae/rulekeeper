@@ -10,5 +10,5 @@
  */
 export function exit(error: Error) : void {
     console.log(`${error.name}: ${error.message}`)
-    process.exit(0)
+    process.exit(1)
 }

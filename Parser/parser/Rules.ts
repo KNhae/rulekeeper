@@ -7,7 +7,8 @@ export type PurposeRule = String;
 export type DataCollectionRule = { data: String, purposes: Array<String>};
 export type DataCollectionNewRule = { purpose: String, data: Array<String>};
 export type DataMinimizationRule = { purpose: String, data: Array<String>};
-export type DataLocationRule = { data: String, table: String, column: String};
+// JSONKeeper: data lives at a path inside a collection, not in a table column.
+export type DataLocationRule = { data: String, collection: String, path: String};
 export type OperationRule = String;
 export type OperationEndpointRule = { operation: String, endpoint: String };
 export type OperationPurposeRule = { operation: String, purpose: String };
@@ -19,7 +20,7 @@ export type EntityRepresentationRule = { principal: String, entity: String };
 export type RoleOperationsRule = { role: String, operations: Array<String>};
 export type LawfulnessBaseRule = { purpose: String, base: String };
 export type ConsentRule = { dataSubject: String, purposes: Array<String>};
-export type DataOwnershipRule = { table: String, column: String};
+export type DataOwnershipRule = { collection: String, path: String};
 
 /**
  * Parses DataItems Rules
@@ -136,15 +137,15 @@ export const parseDataMinimization = (tokens: Array<String>) => {
  * @param tokens
  */
 export const parseDataLocation = (tokens: Array<String>) => {
-    // This rule needs at least 8 tokens: "map-data", "(", data, ",", table, "," column, ")"
+    // This rule needs at least 8 tokens: "map-data", "(", data, ",", collection, "," path, ")"
     assert(tokens.length >= 8)
     // Assert token values
     validateTripleRule("map-data", tokens.slice(0,8))
 
     const dataLocation: DataLocationRule = {
         data: tokens[2],
-        table: tokens[4],
-        column: tokens[6]
+        collection: tokens[4],
+        path: tokens[6]
     }
     const remainingTokens : Array<String> = tokens.slice(8)
     return { value: dataLocation, remainingTokens }
@@ -352,17 +353,50 @@ export const parseConsent = (tokens: Array<String>) => {
  * @param tokens
  */
 export const parseDataOwnership = (tokens: Array<String>) => {
-    // This rule needs at least 6 tokens: "data-ownership", "(", table, ",", column, ")"
+    // This rule needs at least 6 tokens: "data-ownership", "(", collection, ",", path, ")"
     assert(tokens.length >= 6)
     // Assert token values
     validateTupleRule("data-ownership", tokens.slice(0,6))
     // Get values
-    const table: String = tokens[2]
-    const column: String = tokens[4]
+    const collection: String = tokens[2]
+    const path: String = tokens[4]
     const remainingTokens : Array<String> = tokens.slice(6)
-    return { value: { table, column }, remainingTokens }
+    return { value: { collection, path }, remainingTokens }
 };
 
+
+/**
+ * How each rule is written, for error messages.
+ */
+export const RULE_SYNTAX: { [rule: string]: string } = {
+    "data-item": "data-item(<data item>)",
+    "personal-data-item": "personal-data-item(<data item>)",
+    "purpose": "purpose(<purpose>)",
+    "collected-for": "collected-for(<data item>, [<purpose>, ...])",
+    "collected-for-new": "collected-for-new(<purpose>, [<data item>, ...])",
+    "max-personal-data": "max-personal-data(<purpose>, [<data item>, ...])",
+    "map-data": "map-data(<data item>, <collection>, <path>)",
+    "operation": "operation(<operation>)",
+    "executed-for": "executed-for(<operation>, <purpose>)",
+    "rbac-role": "rbac-role(<role>)",
+    "principal": "principal(<principal>, <role>)",
+    "role-operations": "role-operations(<role>, [<operation>, ...])",
+    "map-operation": "map-operation(<operation>, <METHOD /route>)",
+    "entity": "entity(<entity>)",
+    "gdpr-roles": "gdpr-roles(<entity>, [<role>, ...])",
+    "principal-represents": "principal-represents(<principal>, <entity>)",
+    "lawfulness-base": "lawfulness-base(<purpose>, <base>)",
+    "purpose-consent": "purpose-consent(<data subject>, [<purpose>, ...])",
+    "data-ownership": "data-ownership(<collection>, <owner path>)",
+};
+
+/**
+ * A document path: dot-separated field names, with [] after a field that holds
+ * an array (payment.card, items[].card, travelers[]). Same form as JSONKeeper's logs.
+ */
+export function isValidPath(path: String): boolean {
+    return /^[A-Za-z_][\w-]*(\[\])*(\.[A-Za-z_][\w-]*(\[\])*)*$/.test(String(path));
+}
 
 /**
  * This function receives an array and returns the elements inside the array and the last token consumed

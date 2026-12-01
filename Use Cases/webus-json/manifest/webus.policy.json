@@ -1,0 +1,138 @@
+{
+  "format": "jsonkeeper-policy/1",
+  "personalData": [
+    "credit_card",
+    "email",
+    "name",
+    "traveler_names",
+    "trip_date",
+    "trip_destination"
+  ],
+  "locations": {
+    "tickets": {
+      "name": "name",
+      "e_mail": "email",
+      "credit_card": "credit_card",
+      "destination": "trip_destination",
+      "date": "trip_date"
+    },
+    "newsletter": {
+      "e_mail": "email"
+    },
+    "schedules": {
+      "travelers[]": "traveler_names"
+    }
+  },
+  "dataPurposes": {
+    "name": [
+      "ticket_management",
+      "ticket_sales"
+    ],
+    "email": [
+      "marketing",
+      "newsletter",
+      "ticket_sales"
+    ],
+    "credit_card": [
+      "ticket_sales"
+    ],
+    "trip_destination": [
+      "ticket_management",
+      "ticket_sales"
+    ],
+    "trip_date": [
+      "ticket_management",
+      "ticket_sales"
+    ],
+    "traveler_names": [
+      "passenger_list"
+    ]
+  },
+  "maxData": {
+    "browsing": [],
+    "ticket_sales": [
+      "credit_card",
+      "email",
+      "name",
+      "trip_date",
+      "trip_destination"
+    ],
+    "ticket_management": [
+      "name",
+      "trip_date",
+      "trip_destination"
+    ],
+    "newsletter": [
+      "email"
+    ],
+    "marketing": [
+      "email"
+    ],
+    "passenger_list": [
+      "traveler_names"
+    ]
+  },
+  "operations": {
+    "GET /tickets/schedules": {
+      "operation": "see_schedules",
+      "purposes": [
+        "browsing"
+      ]
+    },
+    "POST /tickets/buy_ticket": {
+      "operation": "buy_ticket",
+      "purposes": [
+        "ticket_sales"
+      ]
+    },
+    "GET /tickets/purchase_history": {
+      "operation": "see_purchase_history",
+      "purposes": [
+        "ticket_management"
+      ]
+    },
+    "POST /tickets/update": {
+      "operation": "update_ticket",
+      "purposes": [
+        "ticket_management"
+      ]
+    },
+    "POST /newsletter/subscribe": {
+      "operation": "subscribe",
+      "purposes": [
+        "newsletter"
+      ]
+    }
+  },
+  "purposes": {
+    "browsing": {
+      "base": "legitimate-interests",
+      "requiresConsent": false
+    },
+    "ticket_sales": {
+      "base": "contract",
+      "requiresConsent": false
+    },
+    "ticket_management": {
+      "base": "contract",
+      "requiresConsent": false
+    },
+    "newsletter": {
+      "base": "consent",
+      "requiresConsent": true
+    },
+    "marketing": {
+      "base": "consent",
+      "requiresConsent": true
+    },
+    "passenger_list": {
+      "base": "legal-obligation",
+      "requiresConsent": false
+    }
+  },
+  "owners": {
+    "tickets": "e_mail",
+    "newsletter": "e_mail",
+    "schedules": "travelers[]"
+  }
+}
