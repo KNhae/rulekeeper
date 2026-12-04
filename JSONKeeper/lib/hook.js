@@ -77,6 +77,7 @@ class Query {
     const sorted = (set) => Array.from(set).sort();
     const entry = {
       operation: context.operationOf(this.store),
+      user: this.store && this.store.user ? this.store.user : null,
       collection: this.collection,
       method: this.method,
       reads: sorted(this.reads),

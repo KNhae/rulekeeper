@@ -3,13 +3,23 @@
   <head>
     <meta charset="utf-8">
     <title>Webus Tickets</title>
+    <style>
+      #banner { display: none; position: sticky; top: 0; padding: 12px; background: #fff3cd; border: 1px solid #e0c060; }
+    </style>
   </head>
   <body>
+    <!-- Sticky consent banner: shown when JSONKeeper answers 403 consent_required. -->
+    <div id="banner" role="dialog" aria-live="polite">
+      <p>To do this, Webus needs your consent for <strong id="banner-purpose"></strong>, which uses: <span id="banner-data"></span>.</p>
+      <button type="button" id="banner-agree">I agree</button>
+      <button type="button" id="banner-decline">No thanks</button>
+    </div>
+
     <h1>Webus Ticket Management</h1>
     <a class="button" href="/tickets/schedules">See Schedules</a>
     <br><br><br>
     <p>Subscribe to Newsletter</p>
-    <form name="consent" method="post" action="/newsletter/subscribe">
+    <form id="subscribe" name="consent" method="post" action="/newsletter/subscribe">
       <p>
         E-mail:&nbsp;&nbsp;
         <input type="text" name="e_mail">
@@ -17,5 +27,56 @@
         <button type="submit">Subscribe</button>
       </p>
     </form>
+    <p id="result"></p>
+
+    <script>
+      var banner = document.getElementById('banner');
+      var result = document.getElementById('result');
+      var pending = null; // the request to retry once consent is given
+
+      function send(request) {
+        return fetch(request.url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(request.body)
+        }).then(function (res) {
+          return res.json().then(function (body) {
+            if (res.status === 403 && body.error === 'consent_required') {
+              pending = { request: request, purpose: body.purpose, consent: body.consent };
+              document.getElementById('banner-purpose').textContent = body.purpose;
+              document.getElementById('banner-data').textContent = body.data.join(', ') || 'no personal data';
+              banner.style.display = 'block';
+              return;
+            }
+            result.textContent = res.ok ? 'Subscribed.' : 'Error: ' + JSON.stringify(body);
+          });
+        });
+      }
+
+      document.getElementById('subscribe').addEventListener('submit', function (event) {
+        event.preventDefault();
+        send({ url: '/newsletter/subscribe', body: { e_mail: event.target.e_mail.value } });
+      });
+
+      document.getElementById('banner-agree').addEventListener('click', function () {
+        if (!pending) return;
+        var retry = pending;
+        fetch(retry.consent, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ purpose: retry.purpose })
+        }).then(function () {
+          banner.style.display = 'none';
+          pending = null;
+          return send(retry.request);
+        });
+      });
+
+      document.getElementById('banner-decline').addEventListener('click', function () {
+        banner.style.display = 'none';
+        pending = null;
+        result.textContent = 'Not subscribed: consent was not given.';
+      });
+    </script>
   </body>
 </html>

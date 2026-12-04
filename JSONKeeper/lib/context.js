@@ -1,20 +1,31 @@
 'use strict';
 // Per-request context through AsyncLocalStorage, so the driver hook knows which
-// request a query belongs to without the app passing anything along.
+// request a query belongs to without the app passing anything along. This
+// replaces RuleKeeper's request-context package.
 //
-// Step 2 keeps only what logging needs: the request (for the operation name and to
-// tell request input apart from values the code wrote) and the internal flag.
-// Step 4 adds the user and their consent.
+// A store holds:
+//   req        the Express request (operation name, request input)
+//   user       { id, kind } -- kind 'user' (session/JWT) or 'transient' (cookie only)
+//   endpoint   "METHOD /route" from the manifest, matched before Express routes
+//   consent    purposes the requester consented to (Set), when a consent store is set up
+//   keeper     the JSONKeeper instance (policy, consent store, mode), if any
+//   internal   true inside runInternal()
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { isPlainObject } = require('./paths');
 
 const als = new AsyncLocalStorage();
 
-// Express middleware. Mount it after the body parsers: body-parser finishes reading
-// the request in a stream callback, which does not carry the context forward.
+// Runs next() inside a new context. Mount after the body parsers: body-parser
+// finishes reading the request in a stream callback, which does not carry the
+// context forward.
+function run(store, next) {
+  als.run(Object.assign({ internal: false }, store), next);
+}
+
+// Logging-only middleware (step 2): the request, no user or consent.
 function middleware() {
   return function jsonkeeperContext(req, res, next) {
-    als.run({ req, internal: false }, next);
+    run({ req }, next);
   };
 }
 
@@ -30,19 +41,18 @@ function runInternal(fn) {
   return als.run(Object.assign({}, store, { internal: true }), fn);
 }
 
-// "METHOD /base/route" for the route that is handling the request, e.g.
-// "POST /tickets/buy_ticket". Inside a handler Express has set req.baseUrl and
-// req.route, so routes with parameters come out as their pattern (/tickets/:id).
+// "METHOD /route" for the request, e.g. "POST /tickets/buy_ticket".
+// Inside a handler Express has set req.route, which is the most precise; before
+// that, the route matched from the manifest; otherwise the raw path.
 function operationOf(store) {
   if (!store || !store.req) return null;
   const req = store.req;
-  let path;
   if (req.route && typeof req.route.path === 'string') {
-    path = (req.baseUrl || '') + (req.route.path === '/' && req.baseUrl ? '' : req.route.path);
-  } else {
-    path = (req.baseUrl || '') + (req.path || '');
+    const path = (req.baseUrl || '') + (req.route.path === '/' && req.baseUrl ? '' : req.route.path);
+    return req.method + ' ' + (path || '/');
   }
-  return req.method + ' ' + (path || '/');
+  if (store.endpoint) return store.endpoint;
+  return req.method + ' ' + (((req.baseUrl || '') + (req.path || '')) || '/');
 }
 
 // --- Request input ---
@@ -88,6 +98,7 @@ function sourceOf(value, store) {
 }
 
 module.exports = {
+  run,
   middleware,
   current,
   runInternal,
