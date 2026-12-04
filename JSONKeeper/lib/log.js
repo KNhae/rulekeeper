@@ -1,14 +1,14 @@
 'use strict';
-// Where query entries go. Listeners on `events` ('query') always get them; the
-// JSONKEEPER_LOG environment variable also sends them to stdout ("stdout") or
-// appends them as JSON lines to a file (any other value).
+// Where entries go. Listeners on `events` get them: 'query' for each query the
+// hook sees, 'decision' for each allow/block decision. The JSONKEEPER_LOG
+// environment variable also sends both to stdout ("stdout") or appends them as JSON
+// lines to a file (any other value); decisions carry "type": "decision".
 const fs = require('node:fs');
 const { EventEmitter } = require('node:events');
 
 const events = new EventEmitter();
 
-function write(entry) {
-  events.emit('query', entry);
+function sink(entry) {
   const target = process.env.JSONKEEPER_LOG;
   if (!target) return;
   const line = JSON.stringify(entry);
@@ -16,4 +16,14 @@ function write(entry) {
   else fs.appendFileSync(target, line + '\n');
 }
 
-module.exports = { events, write };
+function write(entry) {
+  events.emit('query', entry);
+  sink(entry);
+}
+
+function decision(entry) {
+  events.emit('decision', entry);
+  sink(Object.assign({ type: 'decision' }, entry));
+}
+
+module.exports = { events, write, decision };

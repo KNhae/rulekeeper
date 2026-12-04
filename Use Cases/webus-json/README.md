@@ -1,6 +1,6 @@
 # Webus baseline (MongoDB driver, no Mongoose)
 
-Step 1 of JSONKeeper: RuleKeeper's Webus (`../webus`), ported from Mongoose to the official `mongodb` driver. Since step 2, every collection goes through JSONKeeper's driver hook (`../../JSONKeeper`), which logs the fields each query touches but blocks nothing yet. Routes, field names and the `routes/` + `controllers/` layout match the original. The paper's bugs are off by default and switched on with `WEBUS_BUGS`.
+Step 1 of JSONKeeper: RuleKeeper's Webus (`../webus`), ported from Mongoose to the official `mongodb` driver. Every collection goes through JSONKeeper's driver hook (`../../JSONKeeper`), which logs the fields each query touches. Since step 4, `JSONKEEPER_MODE=enforce` (or `createApp({ jsonkeeper: 'enforce' })`) turns on the consent gate: subscribing to the newsletter needs consent recorded on the server, given through `POST /jsonkeeper/consent`, and the home page shows a banner asking for it. The default, `log`, records decisions and blocks nothing, so the tests of the bug flags still see the unprotected app. Routes, field names and the `routes/` + `controllers/` layout match the original. The paper's bugs are off by default and switched on with `WEBUS_BUGS`.
 
 Requires Node 22.12 or later.
 
@@ -22,6 +22,12 @@ WEBUS_BUGS=promo,inject npm start
 - `npm run hook-logs` saves each setup's entries to `eval/hook-logs/<setup>.jsonl`. These are the hook's answers for evaluation question 3; the hand-labeled answers are the expectations in `test/hook.test.js`.
 - `JSONKEEPER_LOG=stdout npm start` prints every query the hook sees.
 - `test/policy.test.js` replays the saved hook logs against `manifest/webus.policy.json`: nothing in the clean app breaks the manifest's purposes, and every bug except `consent` does. `consent` changes no fields; step 5's consent check covers it.
+- `test/context.test.js` (step 4) runs in `enforce` mode. It covers:
+  - transient-user cookies and logged-in users;
+  - the 403 consent banner flow, including grant and withdraw;
+  - the `consent` bug's forged cookie being ignored;
+  - the context surviving `await` and cursor iteration;
+  - two users' concurrent requests staying apart.
 - `npm run check:syntax` checks that the app parses with Esprima 4.0.1, the static analyzer's parser. So: no `?.`, `??`, object spread or rest destructuring.
 
 ## Endpoints (clean app)

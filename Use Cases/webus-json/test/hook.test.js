@@ -21,6 +21,9 @@ const { KNOWN } = require('../utils/bugs');
 const SETUPS = process.env.WEBUS_BUGS !== undefined ? [process.env.WEBUS_BUGS] : [''].concat(KNOWN);
 const SAVE_DIR = process.env.JSONKEEPER_SAVE_LOGS;
 
+// A fixed JSONKeeper cookie, so the saved logs name the same user on every run.
+const COOKIE = 'jsonkeeper=00000000-0000-4000-8000-00000000a11a';
+
 const MARIA = { name: 'Maria Ferreira', e_mail: 'maria.ferreira@example.com', credit_card: '0123456789012345' };
 const TICKET_FIELDS = ['_id', 'credit_card', 'date', 'destination', 'e_mail', 'name'];
 
@@ -167,7 +170,7 @@ for (const setup of SETUPS) {
     const saved = [];
 
     async function call(method, urlPath, body) {
-      const init = { method, headers: {} };
+      const init = { method, headers: { cookie: COOKIE } };
       if (body !== undefined) {
         init.headers['content-type'] = 'application/json';
         init.body = JSON.stringify(body);

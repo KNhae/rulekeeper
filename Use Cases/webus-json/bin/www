@@ -14,6 +14,7 @@ app.set('port', port);
 
 const bugs = Array.from(app.locals.bugs);
 console.log(bugs.length ? `Bug flags ON: ${bugs.join(', ')}` : 'Bug flags: none (clean app)');
+console.log(`JSONKeeper mode: ${app.locals.jsonkeeper.mode}`);
 
 /**
  * Connect to the database, then create the HTTP server.
