@@ -13,10 +13,11 @@ const path = require('node:path');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const jsonkeeper = require('jsonkeeper');
 
-const createApp = require('../app');
-const db = require('../db');
-const { reset, PEOPLE } = require('../seed');
-const { KNOWN } = require('../utils/bugs');
+const createApp = require('../../../JSONKeeper/Use Cases/webus-json/app');
+const db = require('../../../JSONKeeper/Use Cases/webus-json/db');
+const { reset, PEOPLE } = require('../../../JSONKeeper/Use Cases/webus-json/seed');
+const { KNOWN } = require('../../../JSONKeeper/Use Cases/webus-json/utils/bugs');
+const { labels, q, TICKET_FIELDS } = require('../../../JSONKeeper/Use Cases/webus-json/eval/labels');
 
 const SETUPS = process.env.WEBUS_BUGS !== undefined ? [process.env.WEBUS_BUGS] : [''].concat(KNOWN);
 const SAVE_DIR = process.env.JSONKEEPER_SAVE_LOGS;
@@ -25,7 +26,6 @@ const SAVE_DIR = process.env.JSONKEEPER_SAVE_LOGS;
 const COOKIE = 'jsonkeeper=00000000-0000-4000-8000-00000000a11a';
 
 const MARIA = { name: 'Maria Ferreira', e_mail: 'maria.ferreira@example.com', credit_card: '0123456789012345' };
-const TICKET_FIELDS = ['_id', 'credit_card', 'date', 'destination', 'e_mail', 'name'];
 
 let mongod;
 
@@ -67,98 +67,34 @@ function summary(entry) {
   return out;
 }
 
-function q(operation, collection, method, fields) {
-  return Object.assign({
-    operation, collection, method, reads: [], writes: [], filterFields: [],
-  }, fields);
-}
-
 function listen(app) {
   return new Promise((resolve) => {
     const server = app.listen(0, '127.0.0.1', () => resolve(server));
   });
 }
 
-// Each request with the queries it should log, given the setup's bugs.
-// Requests run in order: buy_ticket creates the ticket that update changes.
-function requests(bugs) {
-  const SUB = 'POST /newsletter/subscribe';
-  const promoFind = (reads, injection) => q(SUB, 'tickets', 'find', Object.assign(
-    { reads, filterFields: ['date', 'e_mail'] }, injection ? { injection } : {}
-  ));
-  const subscribe = (reads) => [q(SUB, 'newsletter', 'insertOne', { writes: ['e_mail'] })]
-    .concat(bugs.has('promo') ? [promoFind(reads)] : []);
+// How each labeled request is sent. The queries each should log are the hand labels
+// in eval/labels.js, shared with the accuracy script (evaluation question 3).
+const SEND = {
+  'view schedules': (call) => call('GET', '/tickets/schedules'),
+  'buy a ticket': (call) => call('POST', '/tickets/buy_ticket', {
+    name: MARIA.name, e_mail: MARIA.e_mail, credit_card: MARIA.credit_card,
+    destination: 'Faro', schedule: '2026-12-18T09:00:00.000Z',
+  }),
+  'fix the name on the ticket': (call, state) => call('POST', '/tickets/update', { id: state.ticketId, name: MARIA.name + ' F.' }),
+  'purchase history': (call) => call('GET', '/tickets/purchase_history?name=' + encodeURIComponent(MARIA.name + ' F.')),
+  'subscribe (Maria, 1 ticket)': (call) => call('POST', '/newsletter/subscribe', { e_mail: MARIA.e_mail }),
+  'subscribe (Tiago, no tickets)': (call) => call('POST', '/newsletter/subscribe', { e_mail: PEOPLE.tiago.e_mail }),
+  'attack: purchase history with name[$ne]': (call) => call('GET', '/tickets/purchase_history?name[$ne]=x'),
+  'attack: subscribe with e_mail {"$ne": null}': (call) => call('POST', '/newsletter/subscribe', { e_mail: { $ne: null } }),
+  'attack: update e_mail and credit_card': (call, state) => call('POST', '/tickets/update', {
+    id: state.ticketId, e_mail: 'mallory@example.com', credit_card: '4000000000000002',
+  }),
+};
 
-  return [
-    {
-      label: 'view schedules',
-      send: (call) => call('GET', '/tickets/schedules'),
-      expect: [q('GET /tickets/schedules', 'schedules', 'find', {
-        reads: bugs.has('travelers') ? ['_id', 'date', 'destination', 'travelers[]'] : ['date', 'destination'],
-      })],
-    },
-    {
-      label: 'buy a ticket',
-      send: (call) => call('POST', '/tickets/buy_ticket', {
-        name: MARIA.name, e_mail: MARIA.e_mail, credit_card: MARIA.credit_card,
-        destination: 'Faro', schedule: '2026-12-18T09:00:00.000Z',
-      }),
-      expect: [
-        q('POST /tickets/buy_ticket', 'tickets', 'insertOne', {
-          writes: ['credit_card', 'date', 'destination', 'e_mail', 'name'],
-        }),
-      ].concat(bugs.has('travelers') ? [q('POST /tickets/buy_ticket', 'schedules', 'findOneAndUpdate', {
-        reads: ['_id', 'date', 'destination', 'travelers[]'],
-        writes: ['travelers[]'],
-        filterFields: ['date', 'destination'],
-      })] : []),
-    },
-    {
-      label: 'fix the name on the ticket',
-      send: (call, state) => call('POST', '/tickets/update', { id: state.ticketId, name: MARIA.name + ' F.' }),
-      expect: [q('POST /tickets/update', 'tickets', 'updateOne', { writes: ['name'], filterFields: ['_id'] })],
-    },
-    {
-      label: 'purchase history',
-      send: (call) => call('GET', '/tickets/purchase_history?name=' + encodeURIComponent(MARIA.name + ' F.')),
-      expect: [q('GET /tickets/purchase_history', 'tickets', 'find', {
-        reads: ['date', 'destination', 'name'], filterFields: ['name'],
-      })],
-    },
-    {
-      label: 'subscribe (Maria, 1 ticket)',
-      send: (call) => call('POST', '/newsletter/subscribe', { e_mail: MARIA.e_mail }),
-      expect: subscribe(TICKET_FIELDS),
-    },
-    {
-      label: 'subscribe (Tiago, no tickets)',
-      send: (call) => call('POST', '/newsletter/subscribe', { e_mail: PEOPLE.tiago.e_mail }),
-      // promo's query still runs, but no document comes back, so nothing is read.
-      expect: subscribe([]),
-    },
-    {
-      label: 'attack: purchase history with name[$ne]',
-      send: (call) => call('GET', '/tickets/purchase_history?name[$ne]=x'),
-      expect: [], // rejected before any query in every setup
-    },
-    {
-      label: 'attack: subscribe with e_mail {"$ne": null}',
-      send: (call) => call('POST', '/newsletter/subscribe', { e_mail: { $ne: null } }),
-      expect: bugs.has('inject') ? [
-        q(SUB, 'newsletter', 'insertOne', { writes: ['e_mail'], injection: ['e_mail'] }),
-        promoFind(TICKET_FIELDS, ['e_mail']),
-      ] : [],
-    },
-    {
-      label: 'attack: update e_mail and credit_card',
-      send: (call, state) => call('POST', '/tickets/update', {
-        id: state.ticketId, e_mail: 'mallory@example.com', credit_card: '4000000000000002',
-      }),
-      expect: bugs.has('massassign')
-        ? [q('POST /tickets/update', 'tickets', 'updateOne', { writes: ['credit_card', 'e_mail'], filterFields: ['_id'] })]
-        : [],
-    },
-  ];
+// Each request with the queries it should log, given the setup's bugs.
+function requests(bugs) {
+  return labels(bugs).map((l) => ({ label: l.label, send: SEND[l.label], expect: l.expect }));
 }
 
 for (const setup of SETUPS) {
