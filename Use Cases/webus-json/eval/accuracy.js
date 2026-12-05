@@ -16,8 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 const { Policy } = require('jsonkeeper/lib/policy');
-const { labels } = require('../../../JSONKeeper/Use Cases/webus-json/eval/labels');
-const { KNOWN, parseBugs } = require('../../../JSONKeeper/Use Cases/webus-json/utils/bugs');
+const { labels } = require('./labels');
+const { KNOWN, parseBugs } = require('../utils/bugs');
 
 const LOGS = path.join(__dirname, 'hook-logs');
 const OUT = path.join(__dirname, 'accuracy.md');

@@ -8,6 +8,7 @@
     "seed": "node --env-file-if-exists=.env seed.js",
     "test": "node --test \"test/**/*.test.js\"",
     "hook-logs": "JSONKEEPER_SAVE_LOGS=eval/hook-logs node --test --test-name-pattern=\"Endpoint logs\" test/hook.test.js",
+    "accuracy": "node eval/accuracy.js",
     "decision-logs": "JSONKEEPER_SAVE_DECISIONS=eval/decisions node --test test/checks.test.js",
     "check:syntax": "node scripts/check-syntax.js"
   },

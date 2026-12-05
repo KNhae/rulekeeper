@@ -13,11 +13,11 @@ const path = require('node:path');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const jsonkeeper = require('jsonkeeper');
 
-const createApp = require('../../../JSONKeeper/Use Cases/webus-json/app');
-const db = require('../../../JSONKeeper/Use Cases/webus-json/db');
-const { reset, PEOPLE } = require('../../../JSONKeeper/Use Cases/webus-json/seed');
-const { KNOWN } = require('../../../JSONKeeper/Use Cases/webus-json/utils/bugs');
-const { labels, q, TICKET_FIELDS } = require('../../../JSONKeeper/Use Cases/webus-json/eval/labels');
+const createApp = require('../app');
+const db = require('../db');
+const { reset, PEOPLE } = require('../seed');
+const { KNOWN } = require('../utils/bugs');
+const { labels, q, TICKET_FIELDS } = require('../eval/labels');
 
 const SETUPS = process.env.WEBUS_BUGS !== undefined ? [process.env.WEBUS_BUGS] : [''].concat(KNOWN);
 const SAVE_DIR = process.env.JSONKEEPER_SAVE_LOGS;
