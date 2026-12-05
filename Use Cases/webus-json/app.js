@@ -41,6 +41,10 @@ function createApp(options) {
   app.use('/', indexRouter);
   app.use('/tickets', ticketRouter);
   app.use('/newsletter', newsletterRouter);
+  // Step 5: a JSONKeeperViolation passed to next() becomes a 403. Webus's controllers
+  // catch their own errors, so for them the 403 comes from the violation being kept on
+  // the request (JSONKeeper/lib/keeper.js); this handler covers anything that propagates.
+  app.use(keeper.errorHandler());
 
   return app;
 }

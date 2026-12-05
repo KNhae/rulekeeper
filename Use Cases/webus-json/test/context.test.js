@@ -230,7 +230,11 @@ describe('Consent bug (Ex 4) under JSONKeeper', () => {
         res = await app.call('POST', '/newsletter/subscribe', { e_mail: 'b@example.com' }, jk(USER_B));
       });
       assert.equal(res.status, 200);
-      assert.deepEqual(decisions.map((d) => [d.decision, d.mode]), [['block', 'log']]);
+      // Step 5 adds the owner check: b@example.com never consented either.
+      assert.deepEqual(decisions.filter((d) => d.decision === 'block').map((d) => [d.check, d.mode]), [
+        ['consent', 'log'],
+        ['lawfulness', 'log'],
+      ]);
     } finally {
       await app.close();
     }
@@ -242,7 +246,9 @@ describe('Context across await, cursors and concurrent users', () => {
 
   before(async () => {
     await reset();
-    app = await start({ jsonkeeper: 'enforce' }, (webus) => {
+    // Log mode: /test/iterate is not in the manifest and reads tickets, which step 5
+    // blocks as an undeclared operation. This block tests the context, not the checks.
+    app = await start({ jsonkeeper: 'log' }, (webus) => {
       // Iterates two cursors, pausing between documents, and reports which user the
       // context named at every step.
       webus.get('/test/iterate', async (req, res) => {

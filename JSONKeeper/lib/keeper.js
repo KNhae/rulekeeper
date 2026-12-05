@@ -9,12 +9,16 @@
 //   app.use(express.json());
 //   app.use(keeper.consentEndpoint());   // POST/GET/DELETE /jsonkeeper/consent
 //   app.use(keeper.middleware());        // context + consent gate
+//   ... routers ...
+//   app.use(keeper.errorHandler());      // JSONKeeperViolation -> 403
 //
 // Step 4: who is asking, which operation, and the requester's consent (RuleKeeper's
-// hooks/context.js and hooks/cookies.js). Step 5 adds the data checks.
+// hooks/context.js and hooks/cookies.js). Step 5: the data checks the hook runs on
+// every query (lib/checks.js).
 const crypto = require('node:crypto');
 const context = require('./context');
 const { ConsentStore } = require('./consent');
+const { createChecker, violationBody } = require('./checks');
 const log = require('./log');
 
 const MODES = ['log', 'enforce'];
@@ -96,6 +100,35 @@ function create(options) {
     log.decision(Object.assign({ mode }, entry));
   }
 
+  const checker = policy ? createChecker({ policy, consents: store, mode, decide }) : null;
+
+  // How a block becomes a 403 (step 5). The hook throws JSONKeeperViolation before
+  // the write runs or before the read result reaches the app. An app that passes
+  // errors to next() gets the 403 from errorHandler(). Many apps (Webus included)
+  // catch every database error and answer 400 or 500 themselves, so the violation
+  // is also kept on the request: whatever the app then sends is replaced by the 403.
+  // App code cannot turn a violation into a success.
+  function stickyViolation(res, state) {
+    const send = res.send;
+    res.send = function jsonkeeperSend() {
+      const violation = state.violations[0];
+      if (mode === 'enforce' && violation && !state.answered) {
+        state.answered = true;
+        this.status(403);
+        this.set('Content-Type', 'application/json; charset=utf-8');
+        return send.call(this, JSON.stringify(violationBody(violation)));
+      }
+      return send.apply(this, arguments);
+    };
+  }
+
+  function errorHandler() {
+    return function jsonkeeperErrors(err, req, res, next) {
+      if (!err || err.name !== 'JSONKeeperViolation' || res.headersSent) { next(err); return; }
+      res.status(403).json(err.toJSON());
+    };
+  }
+
   // Context middleware and consent gate (RuleKeeper's hooks/cookies.js). Before
   // the app runs, a requester who has not consented to a consent-based purpose of
   // the operation gets 403 with the missing purpose, so the client can show a
@@ -127,7 +160,10 @@ function create(options) {
         } else if (operation) {
           decide({ check: 'consent', decision: 'allow', operation: endpoint, user });
         }
-        context.run({ req, user, endpoint, consent, keeper: api }, next);
+        // state is shared by reference with runInternal's copies of the store.
+        const state = { violations: [] };
+        stickyViolation(res, state);
+        context.run({ req, user, endpoint, consent, keeper: api, state }, next);
       }, next);
     };
   }
@@ -168,6 +204,8 @@ function create(options) {
     consents: store,
     middleware,
     consentEndpoint,
+    errorHandler,
+    checker,
     identify: identifyRequest,
     matchEndpoint: match,
   };

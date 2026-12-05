@@ -42,6 +42,33 @@ class ConsentStore {
     return result;
   }
 
+  // Step 5: like purposesOfSubjects, but only subjects that have a record, so the
+  // lawfulness check can tell "refused everything" from "never asked".
+  async recordsOf(subjects) {
+    const list = Array.from(new Set(subjects));
+    const result = new Map();
+    if (!list.length) return result;
+    const docs = await this.getCollection()
+      .find({ dataSubject: { $in: list } }, { projection: { _id: 0, dataSubject: 1, purposes: 1 } })
+      .toArray();
+    docs.forEach((d) => {
+      const purposes = Array.isArray(d.purposes) ? d.purposes : [];
+      result.set(d.dataSubject, (result.get(d.dataSubject) || []).concat(purposes));
+    });
+    return result;
+  }
+
+  // The whole record of a user, or null.
+  async recordOf(who) {
+    return this.getCollection().findOne(ConsentStore.key(who), { projection: { _id: 0 } });
+  }
+
+  // Step 5, RuleKeeper's newLocalAnonymousEntity: a transient user's record gets the
+  // data subject they just saved data for. Only a record not linked yet.
+  async link(cookie, dataSubject) {
+    await this.getCollection().updateOne({ cookie, dataSubject: null }, { $set: { dataSubject } });
+  }
+
   async grant(who, purpose) {
     const key = ConsentStore.key(who);
     await this.getCollection().updateOne(
