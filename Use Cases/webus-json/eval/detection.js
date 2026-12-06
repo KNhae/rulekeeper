@@ -293,4 +293,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { CASES };
+module.exports = { CASES, normalFlow, start };

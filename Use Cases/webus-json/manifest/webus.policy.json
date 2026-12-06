@@ -14,13 +14,18 @@
       "e_mail": "email",
       "credit_card": "credit_card",
       "destination": "trip_destination",
-      "date": "trip_date"
+      "date": "trip_date",
+      "_id": "record_id"
     },
     "newsletter": {
-      "e_mail": "email"
+      "e_mail": "email",
+      "_id": "record_id"
     },
     "schedules": {
-      "travelers[]": "traveler_names"
+      "travelers[]": "traveler_names",
+      "_id": "record_id",
+      "destination": "route_destination",
+      "date": "departure_time"
     }
   },
   "dataPurposes": {

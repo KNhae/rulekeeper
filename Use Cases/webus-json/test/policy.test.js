@@ -38,8 +38,11 @@ describe('Webus policy lookups', () => {
   it('maps paths to data items, including array paths and whole-document deletes', () => {
     assert.deepEqual(policy.dataAt('tickets', 'credit_card'), ['credit_card']);
     assert.deepEqual(policy.dataAt('schedules', 'travelers[]'), ['traveler_names']);
-    assert.deepEqual(policy.dataAt('schedules', 'destination'), []); // not personal
-    assert.deepEqual(policy.dataAt('newsletter', '*'), ['email']);
+    // Declared non-personal: mapped, so the mapping is complete, but not personal data.
+    assert.deepEqual(policy.dataAt('schedules', 'destination'), ['route_destination']);
+    assert.deepEqual(policy.personalDataAt('schedules', ['destination']), []);
+    assert.deepEqual(policy.dataAt('newsletter', '*').sort(), ['email', 'record_id']);
+    assert.deepEqual(policy.personalDataAt('newsletter', ['*']), ['email']);
   });
 
   it('answers the five lookups step 5 needs', () => {
