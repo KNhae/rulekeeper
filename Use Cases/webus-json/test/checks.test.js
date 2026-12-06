@@ -54,9 +54,14 @@ function listen(app) {
   });
 }
 
-// A browser: keeps the jsonkeeper cookie the app hands out.
-function browser(base) {
-  const jar = {};
+// Fixed JSONKeeper cookies, so the saved decision logs name the same users on
+// every run (eval/decisions stays unchanged unless the decisions do).
+const MARIA_COOKIE = '00000000-0000-4000-8000-00000000a1a1';
+const ATTACKER_COOKIE = '00000000-0000-4000-8000-00000000bad0';
+
+// A browser: starts with the given jsonkeeper cookie and keeps any the app hands out.
+function browser(base, cookie) {
+  const jar = cookie ? { jsonkeeper: cookie } : {};
   return async function call(method, url, body, extraCookie) {
     const headers = {};
     const cookies = Object.keys(jar).map((k) => `${k}=${jar[k]}`);
@@ -103,8 +108,8 @@ for (const setup of SETUPS) {
       bugs = app.locals.bugs;
       server = await listen(app);
       const base = `http://127.0.0.1:${server.address().port}`;
-      maria = browser(base);
-      attacker = browser(base);
+      maria = browser(base, MARIA_COOKIE);
+      attacker = browser(base, ATTACKER_COOKIE);
       jsonkeeper.events.on('decision', record);
     });
 

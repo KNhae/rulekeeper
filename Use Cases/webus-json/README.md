@@ -20,6 +20,9 @@ WEBUS_BUGS=promo,inject npm start
 - `WEBUS_BUGS=promo,consent npm test` runs only that setup.
 - `test/hook.test.js` checks the hook's log for every request in every setup against the fields expected from reading the controllers. It also checks cursor iteration, `runInternal` and concurrent requests.
 - `npm run hook-logs` saves each setup's entries to `eval/hook-logs/<setup>.jsonl`. These are the hook's answers for evaluation question 3; the hand-labeled answers are the expectations in `test/hook.test.js`.
+- `npm run accuracy` scores those logs against `eval/labels.js` and writes `eval/accuracy.md` (Q3).
+- `npm run decision-logs` saves each setup's allow/block decisions to `eval/decisions/<setup>.jsonl`. The test browsers use fixed cookies, so the files only change when the decisions do.
+- `npm run detection` writes `eval/detection.md` (Q2). It runs each bug and attack with JSONKeeper in `log` mode, to confirm the harm happens, and in `enforce` mode, to confirm it is blocked. It also counts false blocks in the normal app. It exits 1 if any result differs from what the case expects.
 - `JSONKEEPER_LOG=stdout npm start` prints every query the hook sees.
 - `test/policy.test.js` replays the saved hook logs against `manifest/webus.policy.json`: nothing in the clean app breaks the manifest's purposes, and every bug except `consent` does. `consent` changes no fields; step 5's consent check covers it.
 - `test/context.test.js` (step 4) runs in `enforce` mode. It covers:
