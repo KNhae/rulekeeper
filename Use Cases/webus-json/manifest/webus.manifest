@@ -27,6 +27,18 @@ map-data(trip_date, tickets, date)
 map-data(email, newsletter, e_mail)
 map-data(traveler_names, schedules, travelers[])
 
+# --- Data that is not personal ---------------------------------------------
+# Declared so the mapping is complete: every stored path is accounted for
+# (npm run coverage). A random record id and a timetable identify no one alone.
+data-item(record_id)
+data-item(route_destination)
+data-item(departure_time)
+map-data(record_id, tickets, _id)
+map-data(record_id, newsletter, _id)
+map-data(record_id, schedules, _id)
+map-data(route_destination, schedules, destination)
+map-data(departure_time, schedules, date)
+
 # Whose document is it? The owner's identifier, used to look up consent.
 data-ownership(tickets, e_mail)
 data-ownership(newsletter, e_mail)

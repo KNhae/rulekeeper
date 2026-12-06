@@ -22,6 +22,8 @@ WEBUS_BUGS=promo,inject npm start
 - `npm run hook-logs` saves each setup's entries to `eval/hook-logs/<setup>.jsonl`. These are the hook's answers for evaluation question 3; the hand-labeled answers are the expectations in `test/hook.test.js`.
 - `npm run accuracy` scores those logs against `eval/labels.js` and writes `eval/accuracy.md` (Q3).
 - `npm run decision-logs` saves each setup's allow/block decisions to `eval/decisions/<setup>.jsonl`. The test browsers use fixed cookies, so the files only change when the decisions do.
+- `npm run coverage` writes `eval/coverage.md` (Q1). It collects every JSON path stored in Webus's collections, and every route, from the running app, then checks each against the manifest. It exits 1 if any path is unmapped or any route that touches personal data is undeclared.
+- `eval/gdpr-mapping.md` (Q1, written by hand) maps each GDPR provision to the manifest statement that expresses it, says which are enforced, only declared, or not expressible, and lists the JSON features the manifest handles.
 - `npm run detection` writes `eval/detection.md` (Q2). It runs each bug and attack with JSONKeeper in `log` mode, to confirm the harm happens, and in `enforce` mode, to confirm it is blocked. It also counts false blocks in the normal app. It exits 1 if any result differs from what the case expects.
 - `JSONKEEPER_LOG=stdout npm start` prints every query the hook sees.
 - `test/policy.test.js` replays the saved hook logs against `manifest/webus.policy.json`: nothing in the clean app breaks the manifest's purposes, and every bug except `consent` does. `consent` changes no fields; step 5's consent check covers it.
@@ -47,7 +49,7 @@ WEBUS_BUGS=promo,inject npm start
 
 ## Manifest
 
-`manifest/webus.manifest` declares Webus's personal data, where it lives, its purposes and lawful bases, and the purpose of each endpoint. `manifest/webus.policy.json` is built from it by the Parser (`cd ../../Parser && npm run webus`); rebuild it after any edit, or the Parser's tests fail. `GET /` serves a static page and touches no data, so it is not declared.
+`manifest/webus.manifest` declares Webus's personal data, where it lives, its purposes and lawful bases, and the purpose of each endpoint. `manifest/webus.policy.json` is built from it by the Parser (`cd ../../Parser && npm run webus`); rebuild it after any edit, or the Parser's tests fail. `GET /` serves a static page and touches no data, so it is not declared. Fields that are not personal (`_id`, the schedules' `destination` and `date`) are declared too, as non-personal data items, so every stored path is accounted for.
 
 ## Bug flags
 
