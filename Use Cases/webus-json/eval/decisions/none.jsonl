@@ -1,17 +1,17 @@
-{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/schedules","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/buy_ticket","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"check":"data","decision":"allow","mode":"enforce","operation":"POST /tickets/buy_ticket","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"collection":"tickets","method":"insertOne","items":["credit_card","email","name","trip_date","trip_destination"]}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/update","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"check":"data","decision":"allow","mode":"enforce","operation":"POST /tickets/update","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"collection":"tickets","method":"updateOne","items":["name"]}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/purchase_history","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"check":"data","decision":"allow","mode":"enforce","operation":"GET /tickets/purchase_history","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"collection":"tickets","method":"find","items":["name","trip_date","trip_destination"]}
-{"mode":"enforce","check":"consent","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"missing":["newsletter"]}
-{"mode":"enforce","check":"consent-change","decision":"grant","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"purpose":"newsletter"}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"check":"data","decision":"allow","mode":"enforce","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"collection":"newsletter","method":"insertOne","items":["email"]}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/schedules","user":{"id":"8949e5a1-0ed4-40d9-9eda-541c80cefa41","kind":"transient"}}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"mode":"enforce","check":"lawfulness","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"},"collection":"newsletter","method":"insertOne","phase":"write","reason":"1 of 1 data owner(s) have not consented to newsletter","items":["email"],"owners":1,"withoutConsent":1}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"743b2ed8-58b1-4c98-8318-7e81ef4b26b9","kind":"transient"}}
-{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/update","user":{"id":"8949e5a1-0ed4-40d9-9eda-541c80cefa41","kind":"transient"}}
-{"mode":"enforce","check":"consent","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"8949e5a1-0ed4-40d9-9eda-541c80cefa41","kind":"transient"},"missing":["newsletter"]}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/schedules","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/buy_ticket","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"check":"data","decision":"allow","mode":"enforce","operation":"POST /tickets/buy_ticket","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"collection":"tickets","method":"insertOne","items":["credit_card","email","name","trip_date","trip_destination"]}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/update","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"check":"data","decision":"allow","mode":"enforce","operation":"POST /tickets/update","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"collection":"tickets","method":"updateOne","items":["name"]}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/purchase_history","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"check":"data","decision":"allow","mode":"enforce","operation":"GET /tickets/purchase_history","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"collection":"tickets","method":"find","items":["name","trip_date","trip_destination"]}
+{"mode":"enforce","check":"consent","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"missing":["newsletter"]}
+{"mode":"enforce","check":"consent-change","decision":"grant","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"purpose":"newsletter"}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"check":"data","decision":"allow","mode":"enforce","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"collection":"newsletter","method":"insertOne","items":["email"]}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"GET /tickets/schedules","user":{"id":"00000000-0000-4000-8000-00000000bad0","kind":"transient"}}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"mode":"enforce","check":"lawfulness","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"},"collection":"newsletter","method":"insertOne","phase":"write","reason":"1 of 1 data owner(s) have not consented to newsletter","items":["email"],"owners":1,"withoutConsent":1}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000a1a1","kind":"transient"}}
+{"mode":"enforce","check":"consent","decision":"allow","operation":"POST /tickets/update","user":{"id":"00000000-0000-4000-8000-00000000bad0","kind":"transient"}}
+{"mode":"enforce","check":"consent","decision":"block","operation":"POST /newsletter/subscribe","user":{"id":"00000000-0000-4000-8000-00000000bad0","kind":"transient"},"missing":["newsletter"]}
