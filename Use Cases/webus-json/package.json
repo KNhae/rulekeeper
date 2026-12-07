@@ -5,6 +5,7 @@
   "description": "Webus baseline for JSONKeeper: RuleKeeper's Webus ported from Mongoose to the official MongoDB driver, with the paper's bugs behind flags",
   "scripts": {
     "start": "node --env-file-if-exists=.env bin/www",
+    "demo": "node scripts/demo-server.js",
     "seed": "node --env-file-if-exists=.env seed.js",
     "test": "node --test \"test/**/*.test.js\"",
     "hook-logs": "JSONKEEPER_SAVE_LOGS=eval/hook-logs node --test --test-name-pattern=\"Endpoint logs\" test/hook.test.js",
