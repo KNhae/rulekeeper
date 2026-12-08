@@ -468,3 +468,30 @@ describe('Turning a violation into a 403', () => {
     assert.equal(passed, other);
   });
 });
+
+describe('Data minimization', () => {
+  // Webus's manifest sets no max-personal-data, so each purpose's maximum equals what
+  // it collects and minimization can never block on its own there. Narrow one
+  // purpose's maximum to show the check fires independently of purpose.
+  const narrowed = new Policy(structuredClone(policy.data));
+  narrowed.data.maxData.ticket_management = ['trip_date', 'trip_destination']; // no name
+  const { createChecker } = require('../lib/checks');
+  const checker = createChecker({ policy: narrowed, mode: 'enforce' });
+
+  it('blocks an item collected for the purpose but outside its maximum data', () => {
+    const r = checker.evaluatePurposes('GET /tickets/purchase_history', 'tickets', ['name']);
+    assert.deepEqual(r.violations.map((v) => v.check), ['minimization']);
+    assert.match(r.violations[0].reason, /name exceeds the maximum data of ticket_management/);
+  });
+
+  it('allows items within the maximum data', () => {
+    const r = checker.evaluatePurposes('GET /tickets/purchase_history', 'tickets', ['date', 'destination']);
+    assert.deepEqual(r.violations, []);
+  });
+
+  it('never fires under the real Webus policy, where maximum = collected', () => {
+    const real = createChecker({ policy, mode: 'enforce' });
+    const r = real.evaluatePurposes('GET /tickets/purchase_history', 'tickets', ['name']);
+    assert.deepEqual(r.violations, []);
+  });
+});
