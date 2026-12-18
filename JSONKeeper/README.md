@@ -2,11 +2,13 @@
 
 RuleKeeper's GDPR checks for apps that use the official `mongodb` driver instead of Mongoose. Without a schema to read, JSONKeeper works out which fields each query touches from the query itself and from the documents that come back.
 
-Done so far:
-- **Step 2:** the driver hook, which logs the fields each query touches.
+It has four parts, built in this order (the "step" numbers below and in code comments refer to them; step 1 was porting Webus to the driver):
+- **Step 2:** the driver hook, which logs the fields each query touches (`lib/hook.js`, `lib/extract.js`, `lib/paths.js`).
 - **Step 3:** the policy built from the manifest (`lib/policy.js`).
-- **Step 4:** request context and consent.
+- **Step 4:** request context and consent (`lib/context.js`, `lib/consent.js`, `lib/keeper.js`).
 - **Step 5:** the compliance checks on every query (`lib/checks.js`).
+
+See the [top-level README](../README.md) for why it exists and how to reproduce our results.
 
 ## Use
 
