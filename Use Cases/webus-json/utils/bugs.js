@@ -1,4 +1,4 @@
-// Bug flags for the paper's examples (plan, Phase 3).
+// Bug flags for the paper's examples.
 // WEBUS_BUGS=promo,travelers,inject,massassign,consent (any subset). Unset or empty = the clean app.
 const KNOWN = ['promo', 'travelers', 'inject', 'massassign', 'consent'];
 

@@ -170,7 +170,7 @@ if (endpointPotential.missed.length) {
 }
 lines.push('## Reading these numbers');
 lines.push('');
-lines.push('- The observed scores are what `test/hook.test.js` asserts, so a passing hook test means 100%. They are only as independent as the labels: a label derived from the hook\'s own output would agree with it by construction. For the report, say how the labels in `eval/labels.js` were made.');
+lines.push('- The observed scores are what `test/hook.test.js` asserts, so a passing hook test means 100%. They are only as independent as the labels: a label derived from the hook\'s own output would agree with it by construction. The labels in `eval/labels.js` were worked out by hand from reading the controllers, not from the hook\'s output.');
 lines.push('- The potential scores show the hook\'s real limit. It sees reads only in documents that come back, so a query that matches nothing reads nothing, even if it could return personal data for other inputs. The compliance checks share this limit for reads, but not for filters. Promo\'s query is blocked by its filter on `date` before it runs, whatever it would have returned.');
 lines.push('- Writes and filters come from the query itself, so they do not depend on the data.');
 lines.push('- Endpoint pairs are counted once per run, across requests, so a miss in one request is hidden when another request of the same operation sees the same data. Tiago\'s promo query reads nothing, but Maria\'s, under the same operation, reads every ticket field. Per query, the potential recall above is the stricter number.');

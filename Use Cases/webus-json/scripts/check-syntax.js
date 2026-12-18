@@ -1,5 +1,5 @@
 // Checks that the app's source parses with Esprima 4.0.1, the static analyzer's
-// parser (plan, Phase 0: a reach goal). That rules out ?., ??, object spread and
+// parser. That rules out ?., ??, object spread and
 // rest destructuring. Tests and scripts are not analyzed, so they are skipped.
 const fs = require('fs');
 const path = require('path');

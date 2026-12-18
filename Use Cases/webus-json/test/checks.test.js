@@ -9,7 +9,7 @@
 // with each flag, the step that hosts the bug answers 403 and the data is unchanged.
 //
 // JSONKEEPER_SAVE_DECISIONS=<dir> writes each setup's allow/block decisions to
-// <dir>/<setup>.jsonl for the report (npm run decision-logs).
+// <dir>/<setup>.jsonl (npm run decision-logs).
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -1,4 +1,4 @@
-// Phase 4 smoke test: Maria's flow, with no bug flags and with each flag on its own.
+// Smoke test: Maria's flow, with no bug flags and with each flag on its own.
 // The bugs leak or over-collect but must not break the flow, so every setup passes.
 // After the flow, an attacker sends the inputs that exploit each bug: the clean app
 // rejects or ignores them, and the flag that hosts the bug lets them through.

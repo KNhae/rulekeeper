@@ -21,7 +21,7 @@ const PEOPLE = {
 };
 
 // Purposes that need consent. Buying and viewing tickets run under contract, so
-// they need none. Names are provisional until the Webus manifest (step 3) fixes them.
+// they need none. The names match the purposes in manifest/webus.manifest.
 const PURPOSES = { newsletter: 'newsletter', marketing: 'marketing' };
 
 // Same shape as RuleKeeper Manager's models/consents.js: { cookie, dataSubject, purposes }.

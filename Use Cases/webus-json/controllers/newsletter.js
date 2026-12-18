@@ -2,9 +2,8 @@ const db = require('../db');
 const { isText } = require('../utils/validate');
 const { recordConsent } = require('../utils/manage_cookies');
 
-// promo date filter: still open (plan, "Decisions for the team" #1).
-// Ported literally: new Date(2020) is 2020 ms after 1970, so every ticket matches.
-// A real cutoff would be new Date('2020-01-01T00:00:00Z'); say so in the report if you switch.
+// promo date filter, ported literally from the original Webus: new Date(2020) is 2020 ms
+// after 1970, so every ticket matches. A real cutoff would be new Date('2020-01-01T00:00:00Z').
 const PROMO_SINCE = new Date(2020);
 const FREQUENT_TRAVELER_TICKETS = 10;
 

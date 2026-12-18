@@ -33,7 +33,7 @@ const HOOK_LOG = path.join(__dirname, 'hook-logs/none.jsonl');
 const MARIA = 'jsonkeeper=00000000-0000-4000-8000-00000000a1a1';
 
 // JSONKeeper's own store, not the app's data: it is read and written outside the hook,
-// so the manifest does not govern it. Listed in the report, not counted.
+// so the manifest does not govern it. Listed in coverage.md, not counted.
 const JSONKEEPER_STORES = ['consents'];
 
 // --- What the app actually has ---
